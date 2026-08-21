@@ -1,101 +1,55 @@
 # miqro 🎤
 
-**Micro Audio Transcription - Local AI Voice Processing**
+Local voice-to-text for hands-free prompting. Speak, it transcribes on
+your machine with whisper.cpp, and either copies the text to the
+clipboard or types it straight into the focused window — which is how
+it feeds Claude Code from a global hotkey.
 
-Simple script for natural language processing using local AI and a decent microphone setup.
+No cloud, no accounts. Two scripts, one optional server.
 
-> *"But it works pretty well so far. I'm pretty happy."* - First successful test
+## How it works (the current rig)
 
-## 🎯 The Vision
-
-**Local-first audio transcription** that:
-- Uses local AI (no cloud dependencies)
-- Requires only a decent microphone
-- Processes voice to text efficiently  
-- Integrates with QRY ecosystem intelligence
-
-## ✅ Proven Results
-
-**First successful test output:**
 ```
-📝 Transcribed text:
-====================
-Hello.
-So I've been doing a lot of general strategy talk today and one of these things was actually
-starting this little thing called Micro, which is just a very small and simple script.
-It can use to do natural language processing locally using local AI and nothing more than
-a decent microphone setup and I guess a decent computer if you want to actually, you know,
-record stuff properly.
-But it works pretty well so far.
-I'm pretty happy.
-====================
-
-📋 Copied to clipboard!
-💾 Saved to: /tmp/voice_text_1749231727.txt
+hotkey → miqro-claude → voice_prompt_client.sh → whisper-server (:7777) → xdotool types it
 ```
 
-## 🧠 Ecosystem Integration
+- **`voice_prompt_client.sh`** — the daily driver. Records with `sox`
+  using voice-activity detection (stops after 1.5 s of silence, max 60 s),
+  POSTs the audio to a persistent **whisper-server** at
+  `http://127.0.0.1:7777/inference`, then copies the text (`xclip`)
+  or types it into the active window (`xdotool`). Optional beep
+  (`paplay`) at start/stop. Fast because the model stays loaded.
+- **`miqro-claude`** — a 12-line wrapper that runs the client with the
+  flags tuned for Claude Code: `--auto-type --delay 12 --prefix-delay
+  0.3 --beep --quiet`. Bind it to a global hotkey and talk.
+- **`voice_prompt.sh`** — the original standalone script (fixed-duration
+  recording, loads whisper per call). Slower; kept as the
+  no-server fallback. Same flags.
 
-**Part of QRY ecosystem intelligence:**
-- **Input**: Voice recordings, concepts, discussions
-- **Processing**: Local AI transcription
-- **Output**: Text for uroboro capture, wherewasi context
-- **Storage**: Local files + clipboard integration
-
-**Future integration:**
-```bash
-# Voice → uroboro capture pipeline
-miqro record | uroboro capture --db --tags "voice-input"
-
-# Voice → wherewasi context
-miqro transcribe meeting.wav | wherewasi context --source "meeting"
-
-# Voice → ecosystem intelligence
-miqro process | ecosystem intelligence pipeline
+```
+voice_prompt_client.sh [options]
+  -t, --auto-type        type transcribed text into the active window
+  --delay <ms>           keystroke delay (default 12)
+  --prefix-delay <sec>   delay before typing starts (default 0.3)
+  --beep                 audio feedback on start/stop
+  -q, --quiet            no terminal output (for hotkey use)
+  --max-duration <sec>   recording cap (default 60)
+  --silence <sec>        silence that ends the recording (default 1.5)
+  --threshold <pct>      silence volume threshold (default 1%)
 ```
 
-## 🔧 Technical Stack
+`WHISPER_SERVER` env var overrides the server URL.
 
-- **Audio Processing**: Local AI (likely Whisper or similar)
-- **Dependencies**: Minimal, local-first
-- **Output Format**: Plain text, clipboard ready
-- **Storage**: Temporary files + permanent capture options
+## Requirements
 
-## 📊 Success Metrics
+`sox`, `curl`, `xclip`, `xdotool` (X11), `paplay` for the beep, and a
+running whisper.cpp `whisper-server` for the client path (the standalone
+script needs `whisper-cli` and a model instead). A decent microphone
+matters more than anything else.
 
-- ✅ **Accurate transcription** - demonstrated in first test
-- ✅ **Clipboard integration** - immediate usability
-- ✅ **Local processing** - no external dependencies
-- 🔄 **Ecosystem integration** - planned for QRY tools
+## Status
 
-## 🚀 Development Status
-
-**Current**: Proof of concept working, successful test completed  
-**Next**: Formalize implementation, integrate with ecosystem  
-**Context**: Born from need for hands-free input due to wrist pain
-
-## 🎭 Origin Story
-
-**The context loss that started it all:**
-1. Built successful miqro transcription tool
-2. Got excellent results
-3. Completely lost track of which AI chat helped set it up
-4. This frustration validated the entire QRY ecosystem vision
-5. Used the experience to improve wherewasi and create this proper project
-
-**Meta-learning**: Even context tool builders experience context loss!
-
-## 🔮 Future Vision
-
-**miqro as ecosystem input layer:**
-- Voice → Text → Context → Intelligence
-- Hands-free development workflow
-- Audio meeting capture → project context
-- Voice notes → automatic uroboro captures
-- Accessibility-first design for RSI/wrist issues
-
----
-
-**Status**: Successful proof of concept, formalizing implementation  
-**Ecosystem Position**: Input layer for QRY developer intelligence system  
-**Documentation**: Captured in qry_labs case study 
+Used daily, maintained rarely. `web/` is an old Astro landing page;
+`ORIGIN_STORY.md` is how this started (June 2025: built a working tool,
+promptly lost the conversation that built it — the context-loss problem
+the rest of the tool family exists to solve).

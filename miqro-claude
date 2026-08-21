@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# miqro-claude: Voice input optimized for Claude Code
+# Run via global hotkey for hands-free voice prompting
+# Uses persistent whisper-server for fast transcription
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+exec "$SCRIPT_DIR/voice_prompt_client.sh" \
+    --auto-type \
+    --delay 12 \
+    --prefix-delay 0.3 \
+    --beep \
+    --quiet \
+    "$@"
